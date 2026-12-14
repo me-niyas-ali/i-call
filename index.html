@@ -1062,35 +1062,43 @@ async function startCall(peerId, peerName) {
   try {
 
     await getMicrophone();
-    
+
     $("muteBtn").disabled = false;
 
-    createPeerConnection();
-
-    localStream.getTracks().forEach(track => {
-      pc.addTrack(track, localStream);
-    });
-
+    // Create the call record FIRST.
     const callRef = push(ref(db, "calls"));
     currentCallId = callRef.key;
-
-    const offer = await pc.createOffer();
-
-    await pc.setLocalDescription(offer);
 
     await set(callRef, {
       callerId: currentUser.uid,
       callerName: myProfile.name,
       calleeId: peerId,
       calleeName: peerName,
-      status: "ringing",
+      status: "preparing",
+      createdAt: serverTimestamp()
+    });
+
+    // Create WebRTC connection after the record exists.
+    createPeerConnection();
+
+    localStream.getTracks().forEach(track => {
+      pc.addTrack(track, localStream);
+    });
+
+    // Create and send the offer.
+    const offer = await pc.createOffer();
+
+    await pc.setLocalDescription(offer);
+
+    await update(callRef, {
       offer: {
         type: offer.type,
         sdp: offer.sdp
       },
-      createdAt: serverTimestamp()
+      status: "ringing"
     });
 
+    // Send incoming call invitation.
     await set(
       ref(db, `incoming/${peerId}/${currentCallId}`),
       {
@@ -1107,10 +1115,14 @@ async function startCall(peerId, peerName) {
 
   } catch (error) {
 
+    console.error("Call error:", error);
+
     toast(error.message || "Could not start call.");
+
     await finishCall(true);
   }
 }
+
 
 
 // ========================================
