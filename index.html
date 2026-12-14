@@ -1049,14 +1049,38 @@ $("searchUsers").addEventListener("input", renderContacts);
 // 13. WEBRTC CONFIGURATION
 // ==========================================
 
-const rtcConfig = {
+const TURN_URL =
+  "https://i-call.metered.live/api/v1/turn/credentials?apiKey=e970fcf16d12b4cabfafab75e9d414cc91b9";
 
+const rtcConfig = {
   iceServers: [
-    {
-      urls:"stun:stun.l.google.com:19302"
-    }
+    { urls:"stun:stun.l.google.com:19302" }
   ]
 };
+
+// Get fresh STUN/TURN servers from Metered before each call.
+// If this fails, the call continues with STUN only.
+async function loadIceServers() {
+
+  try {
+
+    const response = await fetch(TURN_URL, {
+      signal:AbortSignal.timeout(5000)
+    });
+
+    if (!response.ok) {
+      throw new Error("HTTP " + response.status);
+    }
+
+    rtcConfig.iceServers = await response.json();
+
+    console.log("TURN servers loaded.");
+
+  } catch (error) {
+
+    console.warn("TURN fetch failed:", error);
+  }
+}
 
 
 // ==========================================
@@ -1164,7 +1188,7 @@ function createPeerConnection() {
 
     if (pc.iceConnectionState === "failed") {
 
-      toast("ICE connection failed. TURN may be required.");
+      toast("Connection failed. Please check your network.");
 
       finishCall(true);
     }
@@ -1281,6 +1305,7 @@ async function startCall(peerId, peerName) {
   try {
 
     await getMicrophone();
+    await loadIceServers();
 
     $("muteBtn").disabled = false;
 
@@ -1492,7 +1517,21 @@ async function acceptCall() {
       throw new Error("Call is no longer available.");
     }
 
+    const callId = currentCallId;
+
     await getMicrophone();
+    await loadIceServers();
+
+    // The call may have ended while we were waiting.
+    if (currentCallId !== callId || callFinishing) {
+
+      if (!currentCallId && localStream) {
+        localStream.getTracks().forEach(track => track.stop());
+        localStream = null;
+      }
+
+      return;
+    }
 
     $("muteBtn").disabled = false;
 
