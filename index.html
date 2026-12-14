@@ -1062,6 +1062,8 @@ async function startCall(peerId, peerName) {
   try {
 
     await getMicrophone();
+    
+    $("muteBtn").disabled = false;
 
     createPeerConnection();
 
@@ -1203,6 +1205,8 @@ async function acceptCall() {
     }
 
     await getMicrophone();
+
+    $("muteBtn").disabled = false;
 
     createPeerConnection();
 
