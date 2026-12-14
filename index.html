@@ -1,0 +1,1596 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connect - Internet Calling</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+
+<style>
+:root {
+  --bg: #0b1220;
+  --panel: #121d30;
+  --panel2: #19263b;
+  --border: #26364e;
+  --text: #f1f5f9;
+  --muted: #91a1b8;
+  --green: #22c58b;
+  --red: #ef5350;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, sans-serif;
+  min-height: 100vh;
+}
+
+button, input { font: inherit; }
+
+.app {
+  max-width: 1050px;
+  margin: auto;
+  min-height: 100vh;
+  padding: 20px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0 22px;
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  font-size: 23px;
+  font-weight: 750;
+  letter-spacing: -1px;
+}
+
+.brand i { color: var(--green); }
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+}
+
+.muted { color: var(--muted); }
+
+.form-control {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: white;
+  padding: 12px;
+  border-radius: 10px;
+}
+
+.form-control:focus {
+  background: var(--bg);
+  color: white;
+  border-color: var(--green);
+  box-shadow: none;
+}
+
+.form-control::placeholder { color: #718198; }
+
+.btn-main {
+  background: var(--green);
+  color: #071a13;
+  border: none;
+  padding: 11px 17px;
+  font-weight: 700;
+  border-radius: 10px;
+}
+
+.btn-main:hover {
+  background: #39dca3;
+  color: #071a13;
+}
+
+.btn-dark-custom {
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  color: white;
+  border-radius: 10px;
+}
+
+.btn-dark-custom:hover {
+  background: #243651;
+  color: white;
+}
+
+.avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #244b51;
+  color: #8cf0d0;
+  font-weight: 750;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+  background: #65748b;
+}
+
+.status-dot.online { background: var(--green); }
+
+.contact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px;
+  border-bottom: 1px solid var(--border);
+}
+
+.contact:last-child { border-bottom: 0; }
+
+.contact:hover { background: rgba(255,255,255,.025); }
+
+.contact-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.contact-info > div:last-child { min-width: 0; }
+
+.contact-name {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.contact-email {
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.call-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(3,8,17,.96);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.call-overlay.show { display: flex; }
+
+.call-card {
+  width: 100%;
+  max-width: 400px;
+  text-align: center;
+  padding: 35px 25px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+}
+
+.call-avatar {
+  width: 115px;
+  height: 115px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #244b51;
+  color: #8cf0d0;
+  font-size: 43px;
+  margin: 25px auto;
+}
+
+.call-actions {
+  display: flex;
+  justify-content: center;
+  gap: 25px;
+  margin-top: 35px;
+}
+
+.action-btn {
+  width: 58px;
+  height: 58px;
+  border: 0;
+  border-radius: 50%;
+  color: white;
+  font-size: 23px;
+}
+
+.accept-btn { background: var(--green); color: #071a13; }
+.reject-btn { background: var(--red); }
+.mute-btn { background: #34445c; }
+
+.action-label {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 8px;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 55px 15px;
+  color: var(--muted);
+}
+
+.empty-state i {
+  font-size: 40px;
+  display: block;
+  margin-bottom: 12px;
+}
+
+#toast {
+  position: fixed;
+  z-index: 2000;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #26364e;
+  color: white;
+  padding: 12px 20px;
+  border-radius: 10px;
+  display: none;
+  max-width: 90%;
+  text-align: center;
+}
+
+#toast.show { display: block; }
+
+.auth-wrap {
+  max-width: 420px;
+  margin: 65px auto;
+  padding: 25px;
+}
+
+#appScreen { display: none; }
+
+@media(max-width:576px) {
+  .app { padding: 12px; }
+  .topbar { padding: 12px 0 18px; }
+  .contact { padding: 13px 10px; }
+}
+</style>
+</head>
+
+<body>
+
+<!-- AUTHENTICATION -->
+<section id="authScreen" class="container">
+  <div class="panel auth-wrap">
+    <div class="text-center mb-4">
+      <div class="brand mb-2"><i class="bi bi-telephone-fill"></i> Connect</div>
+      <p class="muted">Private internet audio calling</p>
+    </div>
+
+    <div id="loginForm">
+      <h4 class="mb-3">Welcome back</h4>
+
+      <input id="loginEmail" type="email" class="form-control mb-3"
+        placeholder="Email address" autocomplete="email">
+
+      <input id="loginPassword" type="password" class="form-control mb-3"
+        placeholder="Password" autocomplete="current-password">
+
+      <button id="loginBtn" class="btn-main w-100">Sign in</button>
+
+      <p class="text-center mt-4 muted">
+        New user?
+        <a href="#" id="showRegister" class="text-success">Create account</a>
+      </p>
+    </div>
+
+    <div id="registerForm" style="display:none">
+      <h4 class="mb-3">Create account</h4>
+
+      <input id="regName" class="form-control mb-3"
+        placeholder="Full name" maxlength="60" autocomplete="name">
+
+      <input id="regEmail" type="email" class="form-control mb-3"
+        placeholder="Email address" autocomplete="email">
+
+      <input id="regPassword" type="password" class="form-control mb-3"
+        placeholder="Password (minimum 8 characters)" autocomplete="new-password">
+
+      <button id="registerBtn" class="btn-main w-100">Register</button>
+
+      <p class="text-center mt-4 muted">
+        Already registered?
+        <a href="#" id="showLogin" class="text-success">Sign in</a>
+      </p>
+    </div>
+
+    <p class="small muted text-center mt-3">
+      Only registered users can access this application.
+    </p>
+  </div>
+</section>
+
+
+<!-- MAIN APP -->
+<section id="appScreen">
+  <div class="app">
+
+    <header class="topbar">
+      <div class="brand">
+        <i class="bi bi-telephone-fill"></i> Connect
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+        <div class="text-end d-none d-sm-block">
+          <div id="myName" class="fw-semibold"></div>
+          <small class="muted">My account</small>
+        </div>
+
+        <button id="logoutBtn" class="btn btn-dark-custom btn-sm">
+          <i class="bi bi-box-arrow-right"></i>
+          <span class="d-none d-sm-inline">Logout</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="row g-4 mt-2">
+
+      <div class="col-lg-7">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <h4 class="mb-1">Contacts</h4>
+            <small class="muted">Find someone to call</small>
+          </div>
+          <span class="badge text-bg-success" id="onlineCount">0 online</span>
+        </div>
+
+        <input id="searchUsers" class="form-control mb-3"
+          placeholder="Search by name or email">
+
+        <div class="panel" id="contactsList">
+          <div class="empty-state">
+            <i class="bi bi-people"></i>
+            Loading contacts...
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="panel p-4">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <div class="avatar"><i class="bi bi-person"></i></div>
+            <div>
+              <h5 class="mb-1">My account</h5>
+              <small class="muted">Private calling profile</small>
+            </div>
+          </div>
+
+          <div class="border-top pt-3" style="border-color:var(--border)!important">
+            <small class="muted">Name</small>
+            <div id="profileName" class="mb-3"></div>
+
+            <small class="muted">Email</small>
+            <div id="profileEmail" class="mb-3"></div>
+
+            <small class="muted">Connection</small>
+            <div class="text-success">
+              <span class="status-dot online"></span> Connected
+            </div>
+          </div>
+        </div>
+
+        <div class="panel p-4 mt-3">
+          <h6><i class="bi bi-info-circle me-2"></i>How to call</h6>
+          <p class="muted small mb-0">
+            Select an online user and press the call button.
+            The recipient can accept or reject your call.
+            Both users must allow microphone access.
+          </p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- CALL SCREEN -->
+<div class="call-overlay" id="callOverlay">
+  <div class="call-card">
+
+    <div class="muted small" id="callDirection">AUDIO CALL</div>
+
+    <div class="call-avatar" id="callAvatar">
+      <i class="bi bi-person-fill"></i>
+    </div>
+
+    <h4 id="callName">User</h4>
+
+    <div id="callStatus" class="muted mt-2">Connecting...</div>
+
+    <div id="callTimer" class="fw-semibold mt-2"
+      style="font-size:22px">00:00</div>
+
+    <div class="call-actions">
+
+      <div id="muteControl">
+        <button id="muteBtn" class="action-btn mute-btn">
+          <i class="bi bi-mic-fill"></i>
+        </button>
+        <div class="action-label">Mute</div>
+      </div>
+
+      <div id="acceptControl" style="display:none">
+        <button id="acceptBtn" class="action-btn accept-btn">
+          <i class="bi bi-telephone-fill"></i>
+        </button>
+        <div class="action-label">Accept</div>
+      </div>
+
+      <div>
+        <button id="endBtn" class="action-btn reject-btn">
+          <i class="bi bi-telephone-x-fill"></i>
+        </button>
+        <div class="action-label" id="endLabel">End call</div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<audio id="remoteAudio" autoplay playsinline></audio>
+<div id="toast"></div>
+
+
+<script type="module">
+
+// ========================================
+// 1. FIREBASE IMPORTS
+// ========================================
+
+import { initializeApp } from
+  "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
+
+import {
+  getAuth,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
+
+import {
+  getDatabase,
+  ref,
+  set,
+  get,
+  update,
+  remove,
+  push,
+  onValue,
+  onChildAdded,
+  onDisconnect,
+  serverTimestamp,
+  onChildRemoved
+} from "https://www.gstatic.com/firebasejs/12.7.0/firebase-database.js";
+
+
+// ========================================
+// 2. FIREBASE CONFIGURATION
+// REPLACE WITH YOUR OWN CONFIGURATION
+// ========================================
+
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyCuh4-D4_Q4z08V6heKK7OvMqGyfEip0VQ",
+  authDomain: "internet-calling-674ee.firebaseapp.com",
+  projectId: "internet-calling-674ee",
+  storageBucket: "internet-calling-674ee.firebasestorage.app",
+  messagingSenderId: "58578225811",
+  appId: "1:58578225811:web:594f8781f6a2609e8a9b66",
+  measurementId: "G-KFF5822PHV"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+
+
+// ========================================
+// 3. APPLICATION STATE
+// ========================================
+
+let currentUser = null;
+let myProfile = null;
+
+let users = {};
+let presence = {};
+
+let pc = null;
+let localStream = null;
+
+let currentCallId = null;
+let currentPeerId = null;
+let currentPeerName = "";
+
+let callRole = null;
+let callStartedAt = null;
+let timerInterval = null;
+
+let callListener = null;
+let answerCandidateListener = null;
+let remoteCandidateListener = null;
+let incomingListener = null;
+let usersListener = null;
+let presenceListener = null;
+
+let callBusy = false;
+let callFinishing = false;
+let remoteDescriptionSet = false;
+let pendingCandidates = [];
+let processedCandidates = new Set();
+
+let localConnectionRef = null;
+let localConnectionId = null;
+
+
+// ========================================
+// 4. HTML HELPERS
+// ========================================
+
+const $ = id => document.getElementById(id);
+
+function toast(message) {
+  const el = $("toast");
+  el.textContent = message;
+  el.classList.add("show");
+
+  clearTimeout(el.hideTimer);
+
+  el.hideTimer = setTimeout(() => {
+    el.classList.remove("show");
+  }, 3000);
+}
+
+function showAuth() {
+  $("authScreen").style.display = "block";
+  $("appScreen").style.display = "none";
+}
+
+function showApp() {
+  $("authScreen").style.display = "none";
+  $("appScreen").style.display = "block";
+}
+
+function safeText(value) {
+  return String(value ?? "");
+}
+
+function avatarLetter(name) {
+  return safeText(name).trim().charAt(0).toUpperCase() || "?";
+}
+
+function formatTime(seconds) {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+
+  return String(m).padStart(2,"0") + ":" +
+         String(s).padStart(2,"0");
+}
+
+
+// ========================================
+// 5. AUTH FORM SWITCHING
+// ========================================
+
+$("showRegister").onclick = e => {
+  e.preventDefault();
+  $("loginForm").style.display = "none";
+  $("registerForm").style.display = "block";
+};
+
+$("showLogin").onclick = e => {
+  e.preventDefault();
+  $("registerForm").style.display = "none";
+  $("loginForm").style.display = "block";
+};
+
+
+// ========================================
+// 6. REGISTER
+// ========================================
+
+$("registerBtn").onclick = async () => {
+  const name = $("regName").value.trim();
+  const email = $("regEmail").value.trim();
+  const password = $("regPassword").value;
+
+  if (!name || !email || !password) {
+    return toast("Please fill all fields.");
+  }
+
+  if (name.length > 60) {
+    return toast("Name is too long.");
+  }
+
+  if (password.length < 8) {
+    return toast("Password must contain at least 8 characters.");
+  }
+
+  const button = $("registerBtn");
+  button.disabled = true;
+
+  try {
+    const result = await createUserWithEmailAndPassword(
+      auth, email, password
+    );
+
+    await set(ref(db, "users/" + result.user.uid), {
+      name,
+      email,
+      createdAt: serverTimestamp()
+    });
+
+    toast("Account created successfully.");
+
+  } catch (error) {
+    toast(error.message);
+  } finally {
+    button.disabled = false;
+  }
+};
+
+
+// ========================================
+// 7. LOGIN
+// ========================================
+
+$("loginBtn").onclick = async () => {
+  const email = $("loginEmail").value.trim();
+  const password = $("loginPassword").value;
+
+  if (!email || !password) {
+    return toast("Enter email and password.");
+  }
+
+  const button = $("loginBtn");
+  button.disabled = true;
+
+  try {
+    await signInWithEmailAndPassword(auth, email, password);
+  } catch (error) {
+    toast(error.message);
+  } finally {
+    button.disabled = false;
+  }
+};
+
+
+// ========================================
+// 8. LOGOUT
+// ========================================
+
+$("logoutBtn").onclick = async () => {
+  if (currentCallId) {
+    await finishCall(true);
+  }
+
+  await signOut(auth);
+};
+
+
+// ========================================
+// 9. AUTH STATE
+// ========================================
+
+onAuthStateChanged(auth, async user => {
+
+  cleanupSubscriptions();
+
+  currentUser = user;
+  users = {};
+  presence = {};
+
+  if (!user) {
+    await cleanupConnection();
+    showAuth();
+    return;
+  }
+
+  try {
+    const snapshot = await get(ref(db, "users/" + user.uid));
+
+    if (!snapshot.exists()) {
+      await signOut(auth);
+      toast("Account profile not found.");
+      return;
+    }
+
+    myProfile = snapshot.val();
+
+    $("myName").textContent = myProfile.name;
+    $("profileName").textContent = myProfile.name;
+    $("profileEmail").textContent = user.email;
+
+    showApp();
+
+    await setupPresence();
+    listenUsers();
+    listenPresence();
+    listenIncomingCalls();
+
+  } catch (error) {
+    toast("Application error: " + error.message);
+  }
+});
+
+
+// ========================================
+// 10. ONLINE PRESENCE
+// ========================================
+
+async function setupPresence() {
+
+  const connectedRef = ref(db, ".info/connected");
+
+  onValue(connectedRef, async snapshot => {
+
+    if (!currentUser || !snapshot.val()) return;
+
+    const connectionList = ref(
+      db, "presence/" + currentUser.uid
+    );
+
+    const connectionRef = push(connectionList);
+
+    localConnectionRef = connectionRef;
+    localConnectionId = connectionRef.key;
+
+    const offlineData = {
+      state: "offline",
+      lastChanged: serverTimestamp()
+    };
+
+    const onlineData = {
+      state: "online",
+      lastChanged: serverTimestamp()
+    };
+
+    try {
+      await onDisconnect(connectionRef).set(offlineData);
+      await set(connectionRef, onlineData);
+    } catch (error) {
+      console.error("Presence error:", error);
+    }
+  });
+}
+
+async function cleanupConnection() {
+  if (localConnectionRef) {
+    try {
+      await remove(localConnectionRef);
+    } catch {}
+  }
+
+  localConnectionRef = null;
+  localConnectionId = null;
+}
+
+
+// ========================================
+// 11. LOAD USERS
+// ========================================
+
+function listenUsers() {
+
+  const usersRef = ref(db, "users");
+
+  usersListener = onValue(usersRef, snapshot => {
+
+    users = snapshot.val() || {};
+    renderContacts();
+  });
+}
+
+function listenPresence() {
+
+  const presenceRef = ref(db, "presence");
+
+  presenceListener = onValue(presenceRef, snapshot => {
+
+    presence = snapshot.val() || {};
+    renderContacts();
+  });
+}
+
+function isOnline(uid) {
+
+  const connections = presence[uid] || {};
+
+  return Object.values(connections).some(
+    connection => connection.state === "online"
+  );
+}
+
+
+// ========================================
+// 12. RENDER CONTACTS
+// ========================================
+
+function renderContacts() {
+
+  if (!currentUser) return;
+
+  const search = $("searchUsers").value.toLowerCase();
+
+  const entries = Object.entries(users).filter(([uid, user]) => {
+
+    if (uid === currentUser.uid) return false;
+
+    const text = (user.name + " " + user.email).toLowerCase();
+
+    return text.includes(search);
+
+  }).sort((a,b) => {
+
+    return Number(isOnline(b[0])) - Number(isOnline(a[0])) ||
+      a[1].name.localeCompare(b[1].name);
+
+  });
+
+  const online = entries.filter(([uid]) => isOnline(uid)).length;
+
+  $("onlineCount").textContent = online + " online";
+
+  const container = $("contactsList");
+
+  if (!entries.length) {
+
+    container.innerHTML = `
+      <div class="empty-state">
+        <i class="bi bi-person-x"></i>
+        No contacts found.
+      </div>
+    `;
+
+    return;
+  }
+
+  container.innerHTML = entries.map(([uid, user]) => {
+
+    const active = isOnline(uid);
+
+    return `
+      <div class="contact">
+        <div class="contact-info">
+          <div class="avatar">${escapeHTML(avatarLetter(user.name))}</div>
+
+          <div>
+            <div class="contact-name">${escapeHTML(user.name)}</div>
+
+            <div class="contact-email">${escapeHTML(user.email)}</div>
+
+            <small class="muted">
+              <span class="status-dot ${active ? "online" : ""}"></span>
+              ${active ? "Online" : "Offline"}
+            </small>
+          </div>
+        </div>
+
+        <button
+          class="btn ${active ? "btn-main" : "btn-dark-custom"} btn-sm call-user"
+          data-uid="${escapeHTML(uid)}"
+          ${active && !callBusy ? "" : "disabled"}
+        >
+          <i class="bi bi-telephone-fill"></i>
+          <span class="d-none d-sm-inline">Call</span>
+        </button>
+      </div>
+    `;
+
+  }).join("");
+
+  container.querySelectorAll(".call-user").forEach(button => {
+
+    button.onclick = () => {
+      const uid = button.dataset.uid;
+
+      startCall(uid, users[uid].name);
+    };
+
+  });
+}
+
+function escapeHTML(value) {
+  return safeText(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+$("searchUsers").addEventListener("input", renderContacts);
+
+
+// ========================================
+// 13. WEBRTC CONFIGURATION
+// ========================================
+
+// STUN is sufficient for basic testing.
+// Add a TURN server for production reliability.
+
+const rtcConfig = {
+  iceServers: [
+    {
+      urls: "stun:stun.l.google.com:19302"
+    }
+  ]
+};
+
+
+// ========================================
+// 14. CREATE PEER CONNECTION
+// ========================================
+
+function createPeerConnection() {
+
+  pc = new RTCPeerConnection(rtcConfig);
+
+  pc.ontrack = async event => {
+
+    $("remoteAudio").srcObject = event.streams[0];
+
+    try {
+      await $("remoteAudio").play();
+    } catch {
+      toast("Tap the page to enable audio playback.");
+    }
+  };
+
+  pc.onicecandidate = async event => {
+
+    if (!event.candidate || !currentCallId) return;
+
+    const key = callRole === "caller"
+      ? "callerCandidates"
+      : "calleeCandidates";
+
+    try {
+      await push(
+        ref(db, `calls/${currentCallId}/${key}`),
+        event.candidate.toJSON()
+      );
+    } catch (error) {
+      console.error("ICE candidate error:", error);
+    }
+  };
+
+  pc.onconnectionstatechange = () => {
+
+    if (!pc || callFinishing) return;
+
+    const state = pc.connectionState;
+
+    if (state === "connected") {
+      setCallStatus("Connected");
+      startTimer();
+    }
+
+    if (state === "disconnected") {
+      setCallStatus("Connection interrupted...");
+    }
+
+    if (state === "failed") {
+      toast("Connection failed. Check TURN configuration.");
+      finishCall(true);
+    }
+  };
+
+  return pc;
+}
+
+
+// ========================================
+// 15. GET MICROPHONE
+// ========================================
+
+async function getMicrophone() {
+
+  try {
+
+    localStream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true
+      },
+      video: false
+    });
+
+    return localStream;
+
+  } catch (error) {
+
+    if (error.name === "NotAllowedError") {
+      throw new Error("Microphone permission denied.");
+    }
+
+    if (error.name === "NotFoundError") {
+      throw new Error("No microphone detected.");
+    }
+
+    throw error;
+  }
+}
+
+
+// ========================================
+// 16. START OUTGOING CALL
+// ========================================
+
+async function startCall(peerId, peerName) {
+
+  if (callBusy || !currentUser) return;
+
+  if (!isOnline(peerId)) {
+    return toast("This user is currently offline.");
+  }
+
+  callBusy = true;
+  callFinishing = false;
+
+  currentPeerId = peerId;
+  currentPeerName = peerName;
+  callRole = "caller";
+
+  showCallScreen("Calling...", "OUTGOING AUDIO CALL");
+
+  try {
+
+    await getMicrophone();
+
+    createPeerConnection();
+
+    localStream.getTracks().forEach(track => {
+      pc.addTrack(track, localStream);
+    });
+
+    const callRef = push(ref(db, "calls"));
+    currentCallId = callRef.key;
+
+    const offer = await pc.createOffer();
+
+    await pc.setLocalDescription(offer);
+
+    await set(callRef, {
+      callerId: currentUser.uid,
+      callerName: myProfile.name,
+      calleeId: peerId,
+      calleeName: peerName,
+      status: "ringing",
+      offer: {
+        type: offer.type,
+        sdp: offer.sdp
+      },
+      createdAt: serverTimestamp()
+    });
+
+    await set(
+      ref(db, `incoming/${peerId}/${currentCallId}`),
+      {
+        callerId: currentUser.uid,
+        callerName: myProfile.name,
+        createdAt: serverTimestamp()
+      }
+    );
+
+    listenToCall();
+    listenToRemoteCandidates();
+
+    setCallStatus("Ringing...");
+
+  } catch (error) {
+
+    toast(error.message || "Could not start call.");
+    await finishCall(true);
+  }
+}
+
+
+// ========================================
+// 17. LISTEN TO INCOMING CALLS
+// ========================================
+
+function listenIncomingCalls() {
+
+  const inboxRef = ref(db, "incoming/" + currentUser.uid);
+
+  incomingListener = onChildAdded(inboxRef, async snapshot => {
+
+    if (callBusy || !currentUser) return;
+
+    const callId = snapshot.key;
+    const invitation = snapshot.val();
+
+    if (!invitation || invitation.callerId === currentUser.uid) return;
+
+    try {
+
+      const callSnapshot = await get(ref(db, "calls/" + callId));
+
+      if (!callSnapshot.exists()) {
+        await remove(snapshot.ref);
+        return;
+      }
+
+      const call = callSnapshot.val();
+
+      if (
+        call.status !== "ringing" ||
+        call.calleeId !== currentUser.uid
+      ) {
+        await remove(snapshot.ref);
+        return;
+      }
+
+      callBusy = true;
+      callFinishing = false;
+
+      currentCallId = callId;
+      currentPeerId = call.callerId;
+      currentPeerName = call.callerName;
+      callRole = "callee";
+
+      showCallScreen(
+        "Incoming call...",
+        "INCOMING AUDIO CALL"
+      );
+
+      $("acceptControl").style.display = "block";
+      $("muteControl").style.display = "none";
+      $("endLabel").textContent = "Reject";
+
+      $("callStatus").textContent = "Wants to call you";
+
+      $("acceptBtn").onclick = acceptCall;
+
+      listenToCall();
+      listenToRemoteCandidates();
+
+    } catch (error) {
+      console.error(error);
+    }
+  });
+}
+
+
+// ========================================
+// 18. ACCEPT INCOMING CALL
+// ========================================
+
+async function acceptCall() {
+
+  if (!currentCallId || callRole !== "callee") return;
+
+  $("acceptBtn").disabled = true;
+
+  try {
+
+    const snapshot = await get(ref(db, "calls/" + currentCallId));
+
+    if (!snapshot.exists()) {
+      throw new Error("Call no longer exists.");
+    }
+
+    const call = snapshot.val();
+
+    if (call.status !== "ringing") {
+      throw new Error("This call is no longer available.");
+    }
+
+    await getMicrophone();
+
+    createPeerConnection();
+
+    localStream.getTracks().forEach(track => {
+      pc.addTrack(track, localStream);
+    });
+
+    await pc.setRemoteDescription(
+      new RTCSessionDescription(call.offer)
+    );
+
+    remoteDescriptionSet = true;
+    await flushPendingCandidates();
+
+    const answer = await pc.createAnswer();
+
+    await pc.setLocalDescription(answer);
+
+    await update(ref(db, "calls/" + currentCallId), {
+      answer: {
+        type: answer.type,
+        sdp: answer.sdp
+      },
+      status: "accepted"
+    });
+
+    await remove(
+      ref(db, `incoming/${currentUser.uid}/${currentCallId}`)
+    );
+
+    $("acceptControl").style.display = "none";
+    $("muteControl").style.display = "block";
+    $("endLabel").textContent = "End call";
+
+    setCallStatus("Connecting...");
+
+  } catch (error) {
+
+    toast(error.message || "Could not accept call.");
+    await finishCall(true);
+
+  } finally {
+    $("acceptBtn").disabled = false;
+  }
+}
+
+
+// ========================================
+// 19. LISTEN TO CALL STATUS / ANSWER
+// ========================================
+
+function listenToCall() {
+
+  const callRef = ref(db, "calls/" + currentCallId);
+
+  callListener = onValue(callRef, async snapshot => {
+
+    if (!snapshot.exists()) {
+      if (currentCallId && !callFinishing) {
+        await finishCall(false);
+      }
+      return;
+    }
+
+    const call = snapshot.val();
+
+    if (call.status === "ended" || call.status === "rejected") {
+      toast(call.status === "rejected" ? "Call rejected." : "Call ended.");
+      await finishCall(false);
+      return;
+    }
+
+    if (call.status === "accepted" && call.answer && callRole === "caller") {
+
+      if (!pc || pc.currentRemoteDescription) return;
+
+      try {
+
+        await pc.setRemoteDescription(
+          new RTCSessionDescription(call.answer)
+        );
+
+        remoteDescriptionSet = true;
+        await flushPendingCandidates();
+
+        setCallStatus("Connecting...");
+
+      } catch (error) {
+
+        console.error(error);
+        toast("Could not establish the call.");
+        await finishCall(true);
+      }
+    }
+
+    if (call.status === "ringing" && callRole === "caller") {
+      setCallStatus("Ringing...");
+    }
+
+  });
+}
+
+
+// ========================================
+// 20. LISTEN TO ICE CANDIDATES
+// ========================================
+
+function listenToRemoteCandidates() {
+
+  const path = callRole === "caller"
+    ? "calleeCandidates"
+    : "callerCandidates";
+
+  const candidateRef = ref(
+    db, `calls/${currentCallId}/${path}`
+  );
+
+  remoteCandidateListener = onChildAdded(
+    candidateRef,
+    async snapshot => {
+
+      const candidate = snapshot.val();
+
+      if (!candidate || processedCandidates.has(snapshot.key)) return;
+
+      processedCandidates.add(snapshot.key);
+
+      if (!pc) return;
+
+      try {
+
+        const iceCandidate = new RTCIceCandidate(candidate);
+
+        if (remoteDescriptionSet) {
+          await pc.addIceCandidate(iceCandidate);
+        } else {
+          pendingCandidates.push(iceCandidate);
+        }
+
+      } catch (error) {
+        console.error("ICE error:", error);
+      }
+    }
+  );
+}
+
+async function flushPendingCandidates() {
+
+  if (!pc || !remoteDescriptionSet) return;
+
+  const candidates = [...pendingCandidates];
+  pendingCandidates = [];
+
+  for (const candidate of candidates) {
+    try {
+      await pc.addIceCandidate(candidate);
+    } catch (error) {
+      console.error("Pending ICE error:", error);
+    }
+  }
+}
+
+
+// ========================================
+// 21. CALL SCREEN
+// ========================================
+
+function showCallScreen(status, direction) {
+
+  $("callOverlay").classList.add("show");
+
+  $("callName").textContent = currentPeerName;
+  $("callAvatar").textContent = avatarLetter(currentPeerName);
+
+  $("callDirection").textContent = direction;
+  $("callStatus").textContent = status;
+
+  $("callTimer").textContent = "00:00";
+
+  $("acceptControl").style.display = "none";
+  $("muteControl").style.display =
+    callRole === "caller" ? "block" : "none";
+
+  $("muteBtn").disabled = true;
+  $("endBtn").disabled = false;
+
+  $("endLabel").textContent =
+    callRole === "callee" ? "Reject" : "End call";
+
+  $("muteBtn").innerHTML = '<i class="bi bi-mic-fill"></i>';
+  $("muteControl").querySelector(".action-label").textContent = "Mute";
+}
+
+function setCallStatus(status) {
+  $("callStatus").textContent = status;
+}
+
+
+// ========================================
+// 22. CALL TIMER
+// ========================================
+
+function startTimer() {
+
+  if (timerInterval) return;
+
+  callStartedAt = Date.now();
+
+  timerInterval = setInterval(() => {
+
+    if (!callStartedAt) return;
+
+    const seconds = Math.floor(
+      (Date.now() - callStartedAt) / 1000
+    );
+
+    $("callTimer").textContent = formatTime(seconds);
+
+  }, 1000);
+}
+
+
+// ========================================
+// 23. MUTE / UNMUTE
+// ========================================
+
+$("muteBtn").onclick = () => {
+
+  if (!localStream) return;
+
+  const audioTracks = localStream.getAudioTracks();
+
+  if (!audioTracks.length) return;
+
+  const muted = audioTracks.every(track => !track.enabled);
+
+  audioTracks.forEach(track => {
+    track.enabled = muted;
+  });
+
+  $("muteBtn").innerHTML = muted
+    ? '<i class="bi bi-mic-fill"></i>'
+    : '<i class="bi bi-mic-mute-fill"></i>';
+
+  $("muteControl").querySelector(".action-label").textContent =
+    muted ? "Mute" : "Unmute";
+};
+
+
+// ========================================
+// 24. END / REJECT CALL
+// ========================================
+
+$("endBtn").onclick = async () => {
+
+  if (!currentCallId) return;
+
+  await finishCall(true);
+};
+
+
+// ========================================
+// 25. CLEANUP CALL
+// ========================================
+
+async function finishCall(notifyRemote) {
+
+  if (callFinishing) return;
+
+  if (!currentCallId && !callBusy) return;
+
+  callFinishing = true;
+
+  const oldCallId = currentCallId;
+  const oldPeerId = currentPeerId;
+  const oldRole = callRole;
+
+  const wasRinging = oldRole === "callee" &&
+    $("acceptControl").style.display !== "none";
+
+  try {
+
+    if (notifyRemote && oldCallId) {
+
+      const status = wasRinging ? "rejected" : "ended";
+
+      await update(ref(db, "calls/" + oldCallId), {
+        status,
+        endedAt: serverTimestamp()
+      }).catch(() => {});
+
+    }
+
+    if (oldRole === "callee" && currentUser && oldCallId) {
+      await remove(
+        ref(db, `incoming/${currentUser.uid}/${oldCallId}`)
+      ).catch(() => {});
+    }
+
+    if (oldRole === "caller" && oldPeerId && oldCallId) {
+      await remove(
+        ref(db, `incoming/${oldPeerId}/${oldCallId}`)
+      ).catch(() => {});
+    }
+
+  } catch (error) {
+    console.error("Call cleanup error:", error);
+  }
+
+  if (callListener) callListener();
+  if (remoteCandidateListener) remoteCandidateListener();
+
+  callListener = null;
+  remoteCandidateListener = null;
+
+  if (pc) {
+    pc.ontrack = null;
+    pc.onicecandidate = null;
+    pc.onconnectionstatechange = null;
+    pc.close();
+    pc = null;
+  }
+
+  if (localStream) {
+    localStream.getTracks().forEach(track => track.stop());
+    localStream = null;
+  }
+
+  $("remoteAudio").srcObject = null;
+
+  clearInterval(timerInterval);
+  timerInterval = null;
+
+  currentCallId = null;
+  currentPeerId = null;
+  currentPeerName = "";
+
+  callRole = null;
+  callStartedAt = null;
+
+  remoteDescriptionSet = false;
+  pendingCandidates = [];
+  processedCandidates.clear();
+
+  callBusy = false;
+  callFinishing = false;
+
+  $("callOverlay").classList.remove("show");
+
+  renderContacts();
+}
+
+
+// ========================================
+// 26. REMOVE FIREBASE LISTENERS
+// ========================================
+
+function cleanupSubscriptions() {
+
+  if (usersListener) usersListener();
+  if (presenceListener) presenceListener();
+  if (incomingListener) incomingListener();
+  if (callListener) callListener();
+  if (remoteCandidateListener) remoteCandidateListener();
+
+  usersListener = null;
+  presenceListener = null;
+  incomingListener = null;
+  callListener = null;
+  remoteCandidateListener = null;
+}
+
+
+// ========================================
+// 27. APP EXIT CLEANUP
+// ========================================
+
+window.addEventListener("pagehide", () => {
+
+  if (localStream) {
+    localStream.getTracks().forEach(track => track.stop());
+  }
+
+  if (pc) pc.close();
+
+});
+
+</script>
+
+</body>
+</html>
