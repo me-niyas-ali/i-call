@@ -1623,11 +1623,24 @@ function listenToCall() {
 
         } catch (error) {
 
-          console.error("REMOTE ANSWER ERROR:", error);
+  console.error("REMOTE ANSWER ERROR:", {
+    name: error.name,
+    message: error.message,
+    stack: error.stack,
+    signalingState: pc?.signalingState,
+    localDescription: pc?.localDescription?.type,
+    remoteDescription: pc?.remoteDescription?.type,
+    iceState: pc?.iceConnectionState,
+    connectionState: pc?.connectionState
+  });
 
-          toast("Could not establish WebRTC connection.");
+  setCallStatus(error.message || "WebRTC negotiation failed.");
 
-          await finishCall(true);
+  toast("WebRTC error: " + error.message);
+
+  // Keep the diagnostic information in the console.
+  await finishCall(true);
+}
         }
       }
 
@@ -1635,6 +1648,49 @@ function listenToCall() {
   );
 }
 
+  async function inspectWebRTC() {
+
+  if (!pc) {
+    console.log("No active peer connection.");
+    return;
+  }
+
+  console.log("WEBRTC DIAGNOSTICS", {
+    signaling: pc.signalingState,
+    ice: pc.iceConnectionState,
+    connection: pc.connectionState,
+    gathering: pc.iceGatheringState,
+    localSDP: !!pc.localDescription,
+    remoteSDP: !!pc.remoteDescription
+  });
+
+  const stats = await pc.getStats();
+
+  stats.forEach(report => {
+
+    if (
+      report.type === "candidate-pair" &&
+      (report.state === "succeeded" || report.nominated)
+    ) {
+
+      console.log("ICE CANDIDATE PAIR:", report);
+    }
+
+    if (report.type === "local-candidate") {
+      console.log("LOCAL CANDIDATE:", {
+        type: report.candidateType,
+        protocol: report.protocol
+      });
+    }
+
+    if (report.type === "remote-candidate") {
+      console.log("REMOTE CANDIDATE:", {
+        type: report.candidateType,
+        protocol: report.protocol
+      });
+    }
+  });
+}
 
 // ==========================================
 // 20. REMOTE ICE CANDIDATES
