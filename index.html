@@ -946,62 +946,129 @@ const rtcConfig = {
 // 14. CREATE PEER CONNECTION
 // ========================================
 
+
 function createPeerConnection() {
+
+  console.log("Creating WebRTC connection...");
 
   pc = new RTCPeerConnection(rtcConfig);
 
+  // Remote audio
   pc.ontrack = async event => {
+
+    console.log("Remote audio track received:", event.track.kind);
 
     $("remoteAudio").srcObject = event.streams[0];
 
     try {
       await $("remoteAudio").play();
-    } catch {
+      console.log("Remote audio playback started.");
+    } catch (error) {
+      console.error("Audio playback error:", error);
       toast("Tap the page to enable audio playback.");
     }
   };
 
+  // ICE candidates
   pc.onicecandidate = async event => {
 
-    if (!event.candidate || !currentCallId) return;
+    if (!event.candidate) {
+      console.log("ICE candidate gathering completed.");
+      return;
+    }
+
+    console.log("ICE candidate:", event.candidate.type,
+      event.candidate.protocol);
+
+    if (!currentCallId) return;
 
     const key = callRole === "caller"
       ? "callerCandidates"
       : "calleeCandidates";
 
     try {
+
       await push(
         ref(db, `calls/${currentCallId}/${key}`),
         event.candidate.toJSON()
       );
+
     } catch (error) {
-      console.error("ICE candidate error:", error);
+      console.error("Firebase ICE candidate write failed:", error);
     }
   };
 
+  // ICE connection state
+  pc.oniceconnectionstatechange = () => {
+
+    if (!pc) return;
+
+    console.log("ICE STATE:", pc.iceConnectionState);
+
+    setCallStatus(
+      "ICE: " + pc.iceConnectionState
+    );
+  };
+
+  // Overall connection state
   pc.onconnectionstatechange = () => {
 
     if (!pc || callFinishing) return;
 
     const state = pc.connectionState;
 
+    console.log("CONNECTION STATE:", state);
+
     if (state === "connected") {
+
       setCallStatus("Connected");
       startTimer();
+
+      console.log("CALL CONNECTED SUCCESSFULLY");
+    }
+
+    if (state === "connecting") {
+      setCallStatus("Establishing connection...");
     }
 
     if (state === "disconnected") {
       setCallStatus("Connection interrupted...");
+      console.warn("WebRTC connection disconnected.");
     }
 
     if (state === "failed") {
-      toast("Connection failed. Check TURN configuration.");
+
+      console.error("WEBRTC CONNECTION FAILED");
+
+      toast("Network connection failed. Check TURN configuration.");
+
       finishCall(true);
     }
+
+    if (state === "closed") {
+      console.log("WebRTC connection closed.");
+    }
+  };
+
+  // Signaling state
+  pc.onsignalingstatechange = () => {
+
+    if (!pc) return;
+
+    console.log("SIGNALING STATE:", pc.signalingState);
+  };
+
+  // ICE gathering state
+  pc.onicegatheringstatechange = () => {
+
+    if (!pc) return;
+
+    console.log("ICE GATHERING:", pc.iceGatheringState);
   };
 
   return pc;
 }
+
 
 
 // ========================================
